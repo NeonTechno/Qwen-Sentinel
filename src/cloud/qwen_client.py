@@ -155,10 +155,12 @@ technical explanation and do not infer facts absent from the reading."""
             if choices:
                 return choices[0].get("message", {}).get("content", "") or ""
             raise ValueError("Qwen API response did not contain any choices.")
-        except Exception as exc:
+        except requests.RequestException as exc:
             return f"[API Error: {exc}]"
         except (ValueError, KeyError, TypeError) as exc:
             return f"[API Error: Invalid response: {exc}]"
+        except Exception as exc:
+            return f"[API Error: {exc}]"
 
     @staticmethod
     def _parse_json_array(response: str) -> List[Dict[str, Any]]:
