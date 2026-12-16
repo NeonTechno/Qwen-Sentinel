@@ -4,6 +4,7 @@ import unittest
 from unittest.mock import MagicMock, patch
 
 from src.cloud.qwen_client import QwenClient
+from src.common.models import Alert, AlertCategory, Severity
 
 
 class TestQwenClient(unittest.TestCase):
