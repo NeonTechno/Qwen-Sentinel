@@ -80,7 +80,7 @@ class TestAIDetector(unittest.TestCase):
         self.assertEqual(detector._map_anomaly_type("low_light"), AlertCategory.LOW_LIGHT)
         self.assertEqual(detector._map_anomaly_type("high_humidity"), AlertCategory.HIGH_HUMIDITY)
         self.assertEqual(detector._map_anomaly_type("poor_air_quality"), AlertCategory.POOR_AIR_QUALITY)
-        self.assertEqual(detector._map_anomaly_type("unknown_type"), AlertCategory.OVERHEATING)
+        self.assertIsNone(detector._map_anomaly_type("unknown_type"))
 
     def test_map_severity(self):
         """Test severity mapping."""
@@ -131,6 +131,37 @@ class TestAIDetector(unittest.TestCase):
         
         result = detector.explain_detection(reading, alert)
         self.assertEqual(result, "Detailed explanation")
+
+
+    def test_unknown_model_label_is_not_misreported_as_overheating(self):
+        mock_client = MagicMock()
+        mock_client._call_qwen.return_value = (
+            '[{"anomaly_type":"unknown_type","severity":"critical",'
+            '"confidence":0.99,"description":"Unrecognised label"}]'
+        )
+        detector = AIDetector(qwen_client=mock_client)
+        self.assertEqual(detector.analyze({"sensors": {}}), [])
+
+    def test_invalid_confidence_values_are_ignored(self):
+        mock_client = MagicMock()
+        mock_client._call_qwen.return_value = (
+            '[{"anomaly_type":"overheating","confidence":2.0},'
+            '{"anomaly_type":"overheating","confidence":"0.99"},'
+            '{"anomaly_type":"overheating","confidence":0.95}]'
+        )
+        detector = AIDetector(qwen_client=mock_client)
+        alerts = detector.analyze({"sensors": {}})
+        self.assertEqual(len(alerts), 1)
+        self.assertEqual(alerts[0].category, AlertCategory.OVERHEATING)
+
+    def test_threshold_must_be_between_zero_and_one(self):
+        with self.assertRaises(ValueError):
+            AIDetector(threshold=1.1)
+        with self.assertRaises(ValueError):
+            AIDetector(threshold=-0.1)
+
+    def test_parser_rejects_non_array_json(self):
+        self.assertEqual(AIDetector._parse_anomaly_response('{"confidence":0.9}'), [])
 
 
 if __name__ == "__main__":
