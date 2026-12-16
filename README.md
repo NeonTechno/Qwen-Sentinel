@@ -229,7 +229,8 @@ flowchart TD
 
 ## Requirements
 
-- Python 3.8+ (standard library only, no external dependencies)
+- Python 3.8+
+- `requests>=2.31,<3` (install with `python -m pip install -r requirements.txt`)
 - Qwen Cloud API key (required for AI features)
 
 ## License
